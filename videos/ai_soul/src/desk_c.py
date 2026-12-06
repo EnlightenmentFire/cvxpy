@@ -647,7 +647,7 @@ _re = np.random.default_rng(120)
 SPOTS = []
 while len(SPOTS) < 16:
     x, y = _re.uniform(-0.8, 0.8), _re.uniform(-0.8, 0.8)
-    if x * x + y * y < 0.62 and all((x - a) ** 2 + (y - b) ** 2 > 0.05 for a, b in SPOTS): SPOTS.append((x, y))
+    if x * x + y * y < 0.62 and -0.5 < y < 0.6 and all((x - a) ** 2 + (y - b) ** 2 > 0.05 for a, b in SPOTS): SPOTS.append((x, y))
 
 HIT = min(range(1, len(SPOTS), 2), key=lambda i: (SPOTS[i][0] - 0.2) ** 2 + (SPOTS[i][1] - 0.15) ** 2)
 

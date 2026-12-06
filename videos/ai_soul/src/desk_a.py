@@ -151,7 +151,7 @@ def s_spread(S):
         place(U, im, x, y + 60 * (1 - a), ang, a)
     a = S.at_kw(8, "电影", 0.45)
     place(U, film_strip(), 650, 1060 + 80 * (1 - a), -5, a)
-    rtext(U, "传了一百多年", (850, 820), 50, KAI, CHALK, -4, S.at_kw(8, "一百多年", 0.4))
+    rtext(U, "传了一百多年", (896, 838), 48, KAI, CHALK, -4, S.at_kw(8, "一百多年", 0.4))
 
 
 # ------------------------------------------------------------------ 09–12 六个病人
@@ -448,11 +448,11 @@ def s_talkpast(S):
         if k3 > 0:
             harrow(c, (MID - 30, 760), (MID - 300, 800), CHALK, 7, k3, 255, 5, 26, 0.12)
             harrow(c, (MID + 30, 760), (MID + 300, 800), CHALK, 7, k3, 255, 6, 26, -0.12)
-            rtext(S.U, "越吵越远", (MID, 700), 60, KAI, CHALK, -2, clamp(k3 * 2))
+            place(S.U, slip("越吵越远", 56, KAI, RED, CARDW, 28, 14, 321, 0.5), MID, 716, -2, clamp(k3 * 2))
     else:
         x0, y0 = _fpos(0)
         hcircle(d, (x0 - 50, y0 + 10), 140, 96, RED, 7, 1.0, 255, 3)
-        rtext(S.U, "先说这一件", (x0 + 30, y0 + 250), 54, KAI, CHALK, -3, S.on(33))
+        place(S.U, slip("先说这一件", 50, KAI, RED, CARDW, 26, 14, 331, 0.5), x0 + 40, y0 + 268, -3, S.on(33, 0.3))
 
 
 # ------------------------------------------------------------------ 34–36 图灵
@@ -467,7 +467,7 @@ def s_turing(S):
         T(d, "AND INTELLIGENCE", (140, 400), 44, TYPE, INKC, "la", al * S.on(34))
         T(d, "A. M. Turing    1950", (140, 480), 32, TYPE, (90, 86, 80), "la", al * S.on(34, 0.4, 0.3))
         stroke(d, [(140, 540), (940, 538)], INKC, 3, S.on(34, 0.4, 0.4), al, 2, 1.0)
-        u = S.t_kw(34, "机器能思考吗")
+        u = S.t_kw(34, "开头就问") - 0.5      # 说「开头就问」时开始打字，说到「机器能思考吗」正好打完
         typed(d, "Can machines think?", (140, 640), 76, u, 16, INKC, TYPE, "la", al)
         note(d, "机器能思考吗？", (146, 770), 58, BLUEINK, "la", al * clamp((u - 1.0) / 0.3))
         if S.u(35) > 0:
@@ -491,7 +491,7 @@ def s_turing(S):
         k = S.kk(36, "一个人", 0.8)
         hfig(d, MID, 1040, 1.7, INKC, 6, k, al, 60)
         rtext(S.U, "隔着屏幕", (MID, 870), 44, KAI, PENCIL, 0, S.at_kw(36, "隔着屏幕", 0.3))
-        note(d, "猜：哪个是人？", (640, 1010), 58, RED, "la", al * S.at_kw(36, "猜哪个", 0.3))
+        note(d, "猜：哪个是人？", (650, 1004), 46, RED, "la", al * S.at_kw(36, "猜哪个", 0.3))
         label(S, "示意", 930, 320, 2, off, 26)
 
 
@@ -519,7 +519,7 @@ def s_ucsd(S):
         place(S.U, num_card("73%", "GPT-4.5 被当成真人"), 370, lerp(SY1 + 200, 1080, a), -2.5, 1 - out * 0.0)
         b = S.at_kw(38, "比真人", 0.4)
         place(S.U, num_card("27%", "同场真人被认出来", 400, 250, INKC, 40, 150), 800, lerp(SY1 + 200, 1150, b), 3)
-        label(S, "据论文数据", 880, 990, 3, b * (1 - out), 26)
+        label(S, "据论文数据", 905, 958, 3, b * (1 - out), 26)
     if out > 0:
         im2 = slip("emm 我也不太确定诶\n刚才还打错子了…", 48, KAI, INKC, (238, 234, 222), 36, 28, 41, 0.5, lh=1.6)
         y = lerp(SY1 + 200, 700, out)

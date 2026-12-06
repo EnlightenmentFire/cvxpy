@@ -300,9 +300,9 @@ while t < t4c - 0.3:
     t += s16; i += 1
 c = int(t4c * SR); fo = int(0.5 * SR); elec[c - fo:c] *= np.linspace(1, 0, fo)[:, None]; elec[c:] = 0
 # 119–121：只留一个长低音（带二、三次谐波，手机上也听得见）
-a, b = int((t4c - 0.3) * SR), int((t4d + 2.6) * SR); tt = np.arange(b - a) / SR
+a, b = int((t4c - 0.3) * SR), int((L(122) + 0.5) * SR); tt = np.arange(b - a) / SR      # 长低音一直托到金句卡结束，钢琴进来才松手
 w = sum(np.sin(2 * np.pi * 73.42 * h * tt) * g for h, g in ((1, 0.5), (2, 0.5), (3, 0.22), (4, 0.1))) * 0.085 * (0.85 + 0.15 * np.sin(2 * np.pi * 0.11 * tt))
-fi = int(1.2 * SR); fo = int(2.4 * SR); w[:fi] *= np.linspace(0, 1, fi); w[-fo:] *= np.linspace(1, 0, fo) ** 2
+fi = int(1.2 * SR); fo = int(3.0 * SR); w[:fi] *= np.linspace(0, 1, fi); w[-fo:] *= np.linspace(1, 0, fo) ** 1.5
 elec[a:b, 0] += w; elec[a:b, 1] += w
 
 # ================================================================== 落点：钢琴带着开场动机回来，没有底噪
@@ -321,7 +321,7 @@ for i, (chord, mel) in enumerate(bars):
             for p in CH[chord][:3]: note("endpiano", t + k * beat_e, beat_e * 0.9, p, 34, 0)
     for p, b_, d in mel: note("endpiano", t + b_ * beat_e + rng.uniform(0, 0.012), d * beat_e, p, 66 if b_ == 0 else 56, 0)
 # 收：不落回主和弦的三音，停在空五度加一个九音上（问题还开着），尾音一直留到片尾
-for j, p in enumerate([38, 45, 50, 57, 64, 69]): note("endpiano", tl + j * 0.05, 9.0, p, 62 - j * 2, 0)
+for j, p in enumerate([38, 45, 50, 57, 64, 69]): note("endpiano", tl + j * 0.05, 9.0, p, 54 - j * 2, 0)
 note("endpiano", E(133) + 0.35, 7.0, 76, 50, 0)
 
 # ================================================================== 渲染、处理、合成
