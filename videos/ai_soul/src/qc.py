@@ -83,9 +83,9 @@ def gate3(mp4):
     sheet = Image.new("L", (360 * 4 + 50, 640 * 2 + 30), 30)
     for i, k in enumerate(top):
         im = Image.open(f"{Q}/f/{k:04d}.jpg"); sheet.paste(im, (10 + (i % 4) * 370, 10 + (i // 4) * 650))
-        ImageDraw.Draw(sheet).text((14 + (i % 4) * 370, 12 + (i // 4) * 650), f"{(k - 1) * 3 // 60}:{(k - 1) * 3 % 60:02d}", fill=255, font=ImageFont.truetype(FONT, 20))
+        ImageDraw.Draw(sheet).text((14 + (i % 4) * 370, 12 + (i // 4) * 650), f"{(k - 1) * 3 // 60}:{(k - 1) * 3 % 60 + 1.5:04.1f}", fill=255, font=ImageFont.truetype(FONT, 20))
     sheet.save(f"{Q}/densest_360_gray.jpg", quality=90)
-    out["最密画面"] = {"时间点(秒)": [(k - 1) * 3 for k in top], "联系表": f"{Q}/densest_360_gray.jpg", "ok": "看图判断"}
+    out["最密画面"] = {"时间点(秒)": [(k - 1) * 3 + 1.5 for k in top], "联系表": f"{Q}/densest_360_gray.jpg", "ok": "看图判断"}
     Image.open(f"{Q}/tl/{worst[0][2]}").save(f"{Q}/topleft_worst.jpg")
     json.dump(out, open(f"{Q}/gate3.json", "w"), ensure_ascii=False, indent=1)
     print(json.dumps(out, ensure_ascii=False, indent=1))
@@ -118,7 +118,7 @@ def pack(mp4):
         sh = Image.new("RGB", (405 * 6 + 70, 720 * 2 + 30), (20, 20, 20)); d = ImageDraw.Draw(sh)
         for i, f in enumerate(fs[s:s + 12]):
             k = s + i; x, y = 10 + (i % 6) * 415, 10 + (i // 6) * 730; sh.paste(Image.open(f), (x, y))
-            d.rectangle((x, y, x + 78, y + 28), fill=(0, 0, 0)); d.text((x + 5, y), f"{k * 3 // 60}:{k * 3 % 60:02d}", fill=(255, 230, 80), font=fnt)
+            d.rectangle((x, y, x + 96, y + 28), fill=(0, 0, 0)); d.text((x + 5, y), f"{k * 3 // 60}:{k * 3 % 60 + 1.5:04.1f}", fill=(255, 230, 80), font=fnt)      # fps=1/3 取的是每 3 秒中间那一帧（第二轮审片指出原来标早了 1.5 秒）
         sh.save(f"{R}/frames/sheet_{s // 12 + 1:02d}_{s * 3 // 60:02d}m{s * 3 % 60:02d}s.jpg", quality=86)
     shutil.rmtree(f"{R}/f")
     # —— 分段响度：人声、配乐、成片，每 3 秒一个短时响度；再按幕汇总

@@ -73,6 +73,7 @@ def theory_card(i, w=940, h=450):
 def s_theories(S):
     c = chalk(S)
     T(c, "最有名的两套理论", (96, 296), 46, KAI, GREY, "la", 255 * S.on(79))
+    label(S, "图为示意", 890, 322, 1.5, S.on(79, 0.4, 0.4))
     a1 = S.at_kw(79, "一套说", 0.45); a2 = S.at_kw(79, "另一套说", 0.45)
     place(S.L, theory_card(0), MID - 200 * (1 - a1), 590, -1.2, a1)
     place(S.L, theory_card(1), MID + 200 * (1 - a2), 1050, 1.0, a2)
@@ -82,7 +83,7 @@ def s_theories(S):
 @scene(80, 81, ink=PG)
 def s_cogitate(S):
     L, d = S.L, S.d
-    a = S.at_kw(80, "《自然》", 0.5)
+    a = S.on(80, 0.5)      # 论文首页一开口就到：原来等到说「《自然》」才出，前 1.3 秒画面是空的
     im = scan("nat_title", 980)
     place(S.L, im, MID, lerp(SY0 - 200, 410, a), -1.2)
     place(S.U, slip("《自然》· 2025", 40, KAI, RED, CARDW, 24, 14, 80, 0.5), 820, 300, 2.5, a)
@@ -269,6 +270,7 @@ def s_hint(S):
     p93 = S.on(93, 0.45) if S.u(93) > 0 else 0
     if p93 < 1:
         al = 255 * (1 - p93)
+        label(S, "流程为示意", 880, 330, 1.5, S.on(92, 0.4, 0.5) * (1 - p93))
         # 推理模型：一个手画的方盒
         kb_ = S.kk(92, "推理模型", 0.8)
         hrect(d, (360, 520, 720, 800), INKC, 7, kb_, al, 3); hatch(d, (372, 532, 708, 788), PENCIL, 30, 2, clamp(kb_ * 2 - 1), al * 0.35, 9)
@@ -340,12 +342,12 @@ def s_trained(S):
     stroke(c, [(700, 920), (850, 928), (1000, 916)], SUN, 7, S.kk(95, "训练出来的", 0.5, 0.2), 255, 7, 2.5)
     if S.u(96) > 0:
         stampi(S.U, "不能当证据", (360, 760), S.kk(96, "当证据", 0.5), 84, RED, -10)
-        place(S.U, slip("研究模型福利的人，自己都这么说", 38, KAI, INKC, CARDW, 24, 14, 98, 0.5), 620, lerp(SY1 + 100, 1150, S.at_kw(96, "模型福利", 0.4)), 1.5)
-        label(S, "模型福利：研究 AI 本身会不会有好受、难受", 560, 1232, 0, S.at_kw(96, "模型福利", 0.4, -0.4), 26)
+        place(S.U, slip("研究模型福利的人，自己都这么说", 38, KAI, INKC, CARDW, 24, 14, 98, 0.5), 620, lerp(SY1 + 100, 1168, S.at_kw(96, "模型福利", 0.4)), 1.5)
+        label(S, "模型福利：研究 AI 本身会不会有好受、难受", 560, 1236, 0, S.at_kw(96, "模型福利", 0.4, -0.4), 26)
     k2 = S.at_kw(95, "最硬的道理", 0.4) * (1 - (S.on(96, 0.3) if S.u(96) > 0 else 0))      # 第一派最站得住的道理，就在这一条上
-    place(S.U, slip("「统计模型」那一派最硬的道理", 40, KAI, RED, CARDW, 24, 14, 95, 0.5), 762, 996 + 30 * (1 - k2), -1.5, k2)
+    place(S.U, slip("「统计模型」那一派\n最硬的道理", 40, KAI, RED, CARDW, 26, 16, 95, 0.5, lh=1.4, align="c"), 846, 1004 + 30 * (1 - k2), -1.5, k2)      # 两行，放在右栏：不压打印纸的末行，不顶右边
     label(S, "这几句为示意", 190, 1066, -1.5, S.on(95, 0.4, 1.0))
-    label(S, "出处：IEEE Spectrum", 880, 1090, 1.0, S.on(95, 0.4, 0.6))      # 出处标在话旁边，不挂在那张示意的打印纸上
+    label(S, "出处：IEEE Spectrum", 870, 1100, 1.0, S.on(95, 0.4, 0.6))      # 出处标在话旁边，不挂在那张示意的打印纸上
 
 
 # ------------------------------------------------------------------ 97–98 我们凭什么认定别人有意识
@@ -360,6 +362,7 @@ def s_other(S):
         yline(c, s, 96, 860, 110, S.kk(97, "身边的人", 0.5, 0.3) * (1 if p == 0 else 0))
     if p > 0:
         al = 255 * p
+        label(S, "示意", 110, 1222, -1, p)
         page(S, FULL, "grid", PG, 98, p)
         hfig(d, 190, 560, 1.7, INKC, 7, 1.0, al, 3); note(d, "我", (190, 680), 64, INKC, "ma", al)
         hfig(d, 890, 560, 1.7, INKC, 7, S.kk(98, "他跟我", 0.7), al, 13); note(d, "他", (890, 680), 64, INKC, "ma", al * S.at_kw(98, "他跟我", 0.3))
@@ -382,6 +385,7 @@ def s_ruler(S):
     L, d = S.L, S.d
     page(S, FULL, "grid", PG, 99)
     hfig(d, 230, 480, 1.8, INKC, 7, 1.0, 255, 3); note(d, "人", (230, 580), 56, INKC, "ma", 255)
+    label(S, "示意", MID, 318, 1.2, S.on(99, 0.4, 0.3))
     k = S.kk(99, "到了 AI 这里", 0.7)
     hscreen(d, (700, 340, 960, 540), INKC, 7, k, 255, 20); T(d, "AI", (830, 440), 90, ABRIL, INKC, "mm", 255 * clamp(k * 2 - 1))
     rows = [("会说会笑", "会说会笑", True), ("身体", "身体", False), ("脑子", "脑子", False), ("来历", "来历", False)]
@@ -584,8 +588,8 @@ def s_gap(S):
 
 # ------------------------------------------------------------------ 113–116 三个人，三个说法
 CW3, CH3 = 328, 800
-@functools.lru_cache(maxsize=4)
-def name_card(i):
+@functools.lru_cache(maxsize=12)
+def name_card(i, stage=2):
     """三张一样大、一样色的名字卡，并排，互不评价"""
     im = paper(CW3, CH3, CARDW, 113 + i, 0.7, None, 1.2).copy(); d = ImageDraw.Draw(im); x = 26
     name = ["查默斯", "Kyle Fish", "苏莱曼"][i]        # 三张卡的抬头都是人，公司和职务放在下面的小字里
@@ -593,17 +597,20 @@ def name_card(i):
     sub = [["David Chalmers", "哲学家 · 2023"], ["Anthropic", "模型福利研究员"], ["Mustafa Suleyman", "微软 AI 负责人", "2026 年 9 月"]][i]
     for j, s in enumerate(sub): d.text((x, 134 + j * 42), s, font=F(MED, 30), fill=col((70, 66, 62), 235))
     d.line([(x, 270), (CW3 - x, 270)], fill=col(INKC, 150), width=2)
+    if stage == 0: return im      # 只有抬头；下面的话说到哪句亮哪句（stage 1、2），不提前亮
     if i == 0:
         d.text((x, 310), "现在的大模型", font=F(KAI, 40), fill=col(INKC, 240)); d.text((x, 368), "有意识的", font=F(KAI, 40), fill=col(INKC, 240))
         d.text((x, 426), "可能性不大", font=F(KAI, 50), fill=col(RED, 240))
-        d.text((x, 560), "可它的后代", font=F(KAI, 40), fill=col(INKC, 240)); d.text((x, 618), "得认真对待", font=F(KAI, 50), fill=col(RED, 240))
+        if stage > 1: d.text((x, 560), "可它的后代", font=F(KAI, 40), fill=col(INKC, 240)); d.text((x, 618), "得认真对待", font=F(KAI, 50), fill=col(RED, 240))
     elif i == 1:
         d.text((x, 310), "估过一个数", font=F(KAI, 40), fill=col(INKC, 240))
+        if stage < 2: return im
         d.text((x, 470), "15%", font=F(ABRIL, 92), fill=col(RED, 240), anchor="ls"); d.text((x + 196, 462), "到", font=F(KAI, 40), fill=col(INKC, 240), anchor="ls")
         d.text((x, 590), "20%", font=F(ABRIL, 92), fill=col(RED, 240), anchor="ls")
         d.text((x, 640), "一成五到两成", font=F(KAI, 38), fill=col(INKC, 240))
     else:
         d.text((x, 310), "会流利地", font=F(KAI, 44), fill=col(INKC, 240)); d.text((x, 372), "描述疼", font=F(KAI, 52), fill=col(INKC, 240))
+        if stage < 2: return im
         neq(d, (x + 60, 500), 34, RED, 1.0, 255, 5, 8)
         d.text((x, 570), "真的疼", font=F(KAI, 60), fill=col(RED, 240))
     return im
@@ -616,7 +623,12 @@ def s_experts(S):
         if S.u(n) < 0: continue
         a = S.on(n, 0.5)
         cx = 190 + i * 350
-        place(S.L, name_card(i), cx, 820 + 80 * (1 - a), [-1.0, 0.6, -0.5][i], a)
+        kw1, kw2 = [("现在的大模型", "可它的后代"), ("估过一个数", "一成五"), ("会流利地", "不等于")][i]
+        y = 820 + 80 * (1 - a); ang = [-1.0, 0.6, -0.5][i]
+        a1 = S.at_kw(n, kw1, 0.4, 0.0) if S.t_kw(n, kw1) > 0 else 0.0; a2 = S.at_kw(n, kw2, 0.4, 0.0) if S.t_kw(n, kw2) > 0 else 0.0
+        if a2 < 1: place(S.L, name_card(i, 0 if a1 < 1 else 1), cx, y, ang, a)
+        if 0 < a1 < 1: place(S.L, name_card(i, 1), cx, y, ang, a1, sh=False)
+        if a2 > 0: place(S.L, name_card(i, 2), cx, y, ang, a2, sh=(a2 >= 1))
 
 
 # ------------------------------------------------------------------ 117–118 普通人怎么看
@@ -750,6 +762,7 @@ def s_split(S):
     L, d = S.L, S.d
     page(S, FULL, None, PG, 127)
     note(d, "以前：会谈论意识的，都长着同一种脑子", (100, 300), 40, INKC, "la", 255 * S.on(127))
+    label(S, "示意", 962, 322, 1.5, S.on(127, 0.4, 0.4))
     for i in range(4):
         cx = 170 + i * 247; k = clamp(S.t_kw(127, "世上所有") * 3 - i * 0.3 + 1) if S.u(127) > 0 else 0
         dot_brain_s(d, cx, 510, 100, 255 * clamp(k))
@@ -793,7 +806,7 @@ def s_end(S):
     L, d = S.L, S.d
     r = plate(S, MID, 690, 890, -0.6)
     bed(S, r, S.kk(130, "把人放上秤", 1.2))
-    label(S, "床为复原示意", 236, 1010, -2, S.at_kw(130, "把人放上秤", 0.4, -0.8) * (1 - (S.on(131, 0.3) if S.u(131) > 0 else 0)), 26)
+    label(S, "床为复原示意", 236, 552, -2, S.at_kw(130, "把人放上秤", 0.4, -0.8), 26)      # 床头上方：后面的纸条都压不到，一直留到最后一帧
     place(S.U, slip("1907 · 麦克杜格尔", 44, KAI, INKC, CARDW, 26, 14, 130, 0.5), 300, lerp(SY0 - 80, 320, S.at_kw(130, "麦克杜格尔", 0.4)), -2.5)
     if S.u(131) > 0:
         k = S.kk(131, "秤不对", 0.5)

@@ -28,6 +28,7 @@ for n in (39, 40): RATE[n] = 0.95
 for n in range(64, 71): RATE[n] = 0.97
 for n in range(97, 102): RATE[n] = 0.96
 for n in (43, 76, 90): RATE[n] = 0.95      # 独立审片：这几句转折、包袱说得太快
+RATE[75] = 1.0394      # 第 75 句是第二轮审片后重录的（句尾「那一种」原来有识别模型听成「那一周」），新录的长 0.14 秒；让它占的时间和原来一样，后面的时间表一帧不动
 for n in range(119, 122): RATE[n] = 0.96
 for n in range(122, 126): RATE[n] = 0.98
 for n in range(126, 132): RATE[n] = 0.95

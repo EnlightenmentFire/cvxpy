@@ -5,7 +5,8 @@
 说话时再闪避 3 dB，人声核心频段（300 Hz–3.5 kHz）再让 4 dB；句间不到一秒的气口不放回来，卡片和长停顿才放回来。
 增益先按「段」定；然后逐句核一遍：哪一句底乐掉到人声以下 10.5 dB 开外（配器疏的地方），就把那一句推回来，最多推 6 dB；
 压得太近（不到 9 dB）就收一点。交接资料 music_qc.py 的标准是手机频段里 音乐−人声 在 −12…−6 dB；独立审片要的是「低 10 dB 左右」，两头都照顾到就是 −10.5…−9。
-手机频段合格还不够：铺底的长低音在手机上听不见，在耳机里却很满。所以再按全频段核一遍，全频段里配乐离人声不到 8.5 dB 的句子，只把 250 Hz 以下那一截压下去。
+手机频段合格还不够：铺底的长低音在手机上听不见，在耳机里却很满。所以再按全频段核一遍，全频段里配乐离人声不到 8.5 dB 的句子，只把 250 Hz 以下那一截压下去；
+来回两遍之后，最后再按配乐整体的实际功率核一遍、只收低音不再推（同时不让手机频段掉到 -11.6 以外）。
 片名卡、金句卡这几处没有人声的长空档另外核：空档里的配乐不能比前一句的人声峰低 10 dB 以上，否则听着像片子完了。"""
 import os, json, subprocess
 import numpy as np, soundfile as sf
@@ -107,6 +108,43 @@ for _it in range(2):
     ride_all += ride; low_all += lowcuts
 ride = ride_all; lowcuts = low_all
 
+# 全频段最后再核一遍，这回按配乐整体（低、高两截加在一起）的实际功率算：上面分两截各算各的，250 Hz 附近会少算一两个 dB，
+# 而且每遍收完低音又被逐句微调推回去一点。这一遍只收 250 Hz 以下，收完不再推。
+FULL_MAX = -8.5
+_F = butter(2, [70, 12000], btype="band", fs=SR, output="sos")
+low = sosfiltfilt(butter(4, 240, btype="low", fs=SR, output="sos"), mus, axis=0).astype(np.float32); mus -= low      # 这一遍分频陡一些，少碰手机频段
+vF = sosfilt(_F, voice); lF = sosfilt(_F, low.mean(1)); hF = sosfilt(_F, mus.mean(1)); lP = band(low.mean(1)); hP = band(mus.mean(1))
+PHONE_FLOOR = -11.6      # 收低音不能把手机频段收到交接标准（-12）以外
+def _solve(pl, ph, cx, lim):      # ph + g²·pl + 2g·cx = lim 的 g
+    disc = cx * cx - pl * (ph - lim); return (-cx + np.sqrt(disc)) / pl if (disc > 0 and pl > 1e-12) else 0.0
+def _p(x, y, a, b): return float(np.mean(x[a:b].astype(np.float64) * y[a:b]))
+xs = [0.0]; ys = [0.0]; trim = []; full = []
+for r in rows:
+    a, b = int(r["start"] * SR), int(r["end"] * SR)
+    pv = _p(vF, vF, a, b) + 1e-12; pl = _p(lF, lF, a, b); ph = _p(hF, hF, a, b); cx = _p(lF, hF, a, b); P = pl + ph + 2 * cx; lim = pv * 10 ** (FULL_MAX / 10); g = 1.0
+    if P > lim and pl > 1e-10:
+        g = float(np.clip(_solve(pl, ph, cx, lim), 10 ** (-10 / 20), 1.0))
+        qv = _p(vB, vB, a, b) + 1e-12; ql = _p(lP, lP, a, b); qh = _p(hP, hP, a, b); qx = _p(lP, hP, a, b)
+        if 10 * np.log10((qh + g * g * ql + 2 * g * qx + 1e-12) / qv) < PHONE_FLOOR:
+            g = float(np.clip(max(g, _solve(ql, qh, qx, qv * 10 ** (PHONE_FLOOR / 10))), 10 ** (-10 / 20), 1.0))
+    c = 20 * np.log10(g); xs += [r["start"] - 0.04, r["end"] + 0.04]; ys += [c, c]
+    full.append((r["n"], round(10 * np.log10((ph + g * g * pl + 2 * g * cx + 1e-12) / pv), 1)))
+    if c < -0.3: trim.append((r["n"], round(10 * np.log10(P / pv), 1), round(c, 1)))
+xs += [total]; ys += [ys[-1]]
+mus += low * (10 ** (np.interp(tt, xs, ys).astype(np.float32) / 20))[:, None]; del low, vF, lF, hF, lP, hP
+
+# 卡片空档里的配乐也不能太冲：比前一句人声高出 CARD_MAX 以上的，整段空档压回来（第二轮审片：第二张金句卡比别处响了 5 dB）
+CARD_MAX = -1.5
+mB = band(mus.mean(1)); xs = [0.0]; ys = [0.0]; cardcap = []
+for k, r in enumerate(rows[:-1]):
+    g0, g1 = r["end"], rows[k + 1]["start"]
+    if g1 - g0 < 1.5: continue
+    dgap = dB(rms(mB[int((g0 + 0.15) * SR):int((g1 - 0.05) * SR)])) - dB(rms(vB[int(r["start"] * SR):int(r["end"] * SR)]))
+    c = min(0.0, CARD_MAX - dgap); xs += [g0, g0 + 0.35, g1 - 0.35, g1]; ys += [0.0, c, c, 0.0]
+    if c < -0.2: cardcap.append((round(g0, 1), round(dgap, 1), round(c, 1)))
+xs += [total]; ys += [0.0]
+mus *= (10 ** (np.interp(tt, xs, ys).astype(np.float32) / 20))[:, None]; del mB
+
 # 落点钢琴的尾音留进片尾：配乐在片尾前 2.6 秒里慢慢退，片尾标准声进来
 f = int(2.6 * SR); e = min(N, i0 + f); mus[i0:e] *= np.linspace(1, 0, f, dtype=np.float32)[:e - i0, None] ** 1.5; mus[e:] = 0
 k = min(len(out_), N - i0); mus[i0:i0 + k] += out_[:k]
@@ -137,8 +175,10 @@ if abs(float(j2["input_i"]) + 15) > 0.3:      # 限幅吃掉了一点响度，�
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{B}/master.wav", "-af", f"volume={g2:.2f}dB,alimiter=limit=-2.8dB:attack=3:release=60:level=disabled,aresample=48000", "-c:a", "pcm_s24le", f"{B}/master2.wav"], check=True)
     os.replace(f"{B}/master2.wav", f"{B}/master.wav"); j2 = measure(f"{B}/master.wav")
 out = {"sections": rep, "gain_median_dB": round(gmed, 1), "premix": {"I": j["input_i"], "TP": j["input_tp"]}, "master": {"I": j2["input_i"], "TP": j2["input_tp"], "LRA": j2["input_lra"]},
-       "music_minus_voice_per_line": per, "near(>-7)": near, "far(<-12)": far, "ride": ride, "lowcut": lowcuts, "total": total}
+       "music_minus_voice_per_line": per, "near(>-7)": near, "far(<-12)": far, "ride": ride, "lowcut": lowcuts, "lowtrim_final": trim, "card_cap": cardcap, "full_band_per_line": full, "total": total}
 json.dump(out, open(f"{B}/mix_report.json", "w"), ensure_ascii=False, indent=1)
 for r in rep: print("  %-12s 句 %3d–%3d 目标 %5.1f 增益 %5.1f" % tuple(r))
 print("逐句微调（句号，原距离，推多少 dB）:", [(a, float(b), float(c)) for a, b, c in ride]); print("低音收了的句子（句号，全频段原距离，250Hz 以下收多少 dB）:", [(a, float(b), float(c)) for a, b, c in lowcuts]); print("太近(>-7):", near); print("太远(<-12):", far)
+print("最后一遍收低音（句号，全频段原距离，250Hz 以下收多少 dB）:", trim); print("全频段最近的五句:", sorted(full, key=lambda p: -p[1])[:5]); print("手机频段最远的五句:", sorted(per, key=lambda p: p[1])[:6])
+print("卡片空档压回来的（起点秒，原来比前一句人声高多少，压多少 dB）:", cardcap)
 print("master I=%s LUFS, TP=%s dBTP, LRA=%s, total=%.2f s" % (j2["input_i"], j2["input_tp"], j2["input_lra"], total))
