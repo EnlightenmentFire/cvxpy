@@ -268,7 +268,7 @@ def winds(t0, t1, thin=False, seq=("Dm", "A", "Dm", "Gm", "Dm", "Bb", "A", "A"))
                 if t + (2 + k * 0.5) * bt < t1 - 0.05: note("winds", t + (2 + k * 0.5) * bt, bt * 0.4, p, 52, FLUTE)
         t += bar; i += 1
 winds(L(85), E(88) - 0.05)
-winds(L(89), E(90) + 0.1, seq=("Gm", "A", "Dm", "Bb", "Gm", "A", "Dm", "Dm"))
+winds(L(89), L(91) + 0.25, seq=("Gm", "A", "Dm", "Bb", "Gm", "A", "Dm", "Dm"))      # 一直吹到「AI 也一样」开口，中间那一秒的气口里不断
 winds(L(91) + 0.2, L(97) - 0.6, thin=True)
 # 97 句起转低：大提琴、低音提琴长音
 CELLO, CB = 42, 43

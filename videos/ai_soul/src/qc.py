@@ -151,6 +151,34 @@ def pack(mp4):
         ax.set_ylim(-60, -5); ax.set_xlabel("分钟", fontproperties=fp); ax.set_ylabel("短时响度 LUFS（3 秒一段）", fontproperties=fp); ax.legend(prop=fp, loc="lower right"); ax.grid(alpha=0.25)
         fig.tight_layout(); fig.savefig(f"{R}/响度曲线.png", dpi=110)
     except Exception as ex: print("no plot:", ex)
+    # —— 逐句实测（从分轨直接量，不靠转写）：句内停顿在哪、配乐离人声多远
+    PH = "highpass=f=250:poles=2,highpass=f=250:poles=2,lowpass=f=7500"
+    def ld(path, af=None):
+        cmd = ["ffmpeg", "-v", "error", "-i", path] + (["-af", af] if af else []) + ["-ac", "1", "-ar", "16000", "-f", "f32le", "-"]
+        return np.frombuffer(subprocess.check_output(cmd), np.float32)
+    V = ld(f"{B}/voice_stem.wav"); Vp = ld(f"{B}/voice_stem.wav", PH); Mp = ld(f"{B}/music_stem.wav", PH); Mf = ld(f"{B}/music_stem.wav", "highpass=f=70")
+    def pw(x, t0, t1): return 10 * np.log10(np.mean(np.square(x[int(t0 * 16000):int(t1 * 16000)], dtype=np.float64)) + 1e-12)
+    with open(f"{R}/停顿_实测.txt", "w") as f:
+        f.write("# 每句配音里实际量到的停顿（人声分轨上连续 0.25 秒以上的静音）。格式：停顿开始的时间（时长）。\n# 转写文件里的断行位置来自识别模型给字打的时间，前后能差零点几秒；停顿到底落在哪，以这份为准。\n# 一句里标点（逗号、句号、冒号、顿号…）的个数写在后面，方便对照：停顿数不超过标点数，说明没有停在词中间。\n")
+        for r in rows:
+            a0, b0 = int(r["start"] * 16000), int(r["end"] * 16000); x = V[a0:b0]; h = 160; m = len(x) // h
+            e = 20 * np.log10(np.sqrt(np.mean(x[:m * h].reshape(m, h) ** 2, 1)) + 1e-7); q = e < np.percentile(e, 90) - 38; nz = np.where(~q)[0]; out = []; i = nz[0]
+            while i < nz[-1]:
+                if q[i]:
+                    j = i
+                    while q[j]: j += 1
+                    if (j - i) >= 25: out.append("%d:%05.2f（%.2f 秒）" % ((r["start"] + i * 0.01) // 60, (r["start"] + i * 0.01) % 60, (j - i) * 0.01))
+                    i = j
+                else: i += 1
+            npun = sum(r["text"][:-1].count(c) for c in "，。：；？！、")
+            f.write("%3d  停顿 %d 处 / 句内标点 %d 个  %s  ｜ %s\n" % (r["n"], len(out), npun, "  ".join(out) if out else "—", r["text"]))
+    with open(f"{R}/配乐离人声_逐句.csv", "w") as f:
+        f.write("# 每句话说着的时候，配乐比人声低多少 dB（负得越多，配乐越靠后）。从人声、配乐两条分轨直接量，只算这句话的起止之间。\n# 「手机频段」= 250 Hz–7.5 kHz（手机外放听得到的部分）；「全频段」= 70 Hz 以上（耳机里听到的）。交接标准：手机频段 -12 到 -6 之间。\n# 注意：每 3 秒一段的响度曲线里，一段常常跨着句子和卡片、片尾，那里配乐会放回来，所以那条曲线看着会比这份近。判断「盖不盖人声」以这份为准。\n句号,开始,手机频段_配乐减人声,全频段_配乐减人声\n")
+        for r in rows: f.write("%d,%d:%05.2f,%.1f,%.1f\n" % (r["n"], r["start"] // 60, r["start"] % 60, pw(Mp, r["start"], r["end"]) - pw(Vp, r["start"], r["end"]), pw(Mf, r["start"], r["end"]) - pw(V, r["start"], r["end"])))
+        f.write("# 卡片（没有人声的长空档）：配乐在空档里的电平，和前一句人声的电平比\n")
+        for k, r in enumerate(rows[:-1]):
+            g0, g1 = r["end"], rows[k + 1]["start"]
+            if g1 - g0 >= 1.0: f.write("# 第 %d 句之后 %d:%05.2f–%d:%05.2f（%.1f 秒）：空档里配乐（手机频段）比前一句人声 %+.1f dB\n" % (r["n"], g0 // 60, g0 % 60, g1 // 60, g1 % 60, g1 - g0, pw(Mp, g0 + 0.15, g1 - 0.05) - pw(Vp, r["start"], r["end"])))
     os.remove(f"{R}/a16.wav"); os.remove(f"{R}/mix.wav")
     print("review pack →", R, sorted(os.listdir(R)), len(os.listdir(f"{R}/frames")), "sheets")
 

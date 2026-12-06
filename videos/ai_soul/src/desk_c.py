@@ -342,7 +342,10 @@ def s_trained(S):
         stampi(S.U, "不能当证据", (360, 760), S.kk(96, "当证据", 0.5), 84, RED, -10)
         place(S.U, slip("研究模型福利的人，自己都这么说", 38, KAI, INKC, CARDW, 24, 14, 98, 0.5), 620, lerp(SY1 + 100, 1150, S.at_kw(96, "模型福利", 0.4)), 1.5)
         label(S, "模型福利：研究 AI 本身会不会有好受、难受", 560, 1232, 0, S.at_kw(96, "模型福利", 0.4, -0.4), 26)
-    label(S, "IEEE Spectrum", 884, 300, 1.5, S.on(95, 0.4, 0.6), 26)
+    k2 = S.at_kw(95, "最硬的道理", 0.4) * (1 - (S.on(96, 0.3) if S.u(96) > 0 else 0))      # 第一派最站得住的道理，就在这一条上
+    place(S.U, slip("「统计模型」那一派最硬的道理", 40, KAI, RED, CARDW, 24, 14, 95, 0.5), 762, 996 + 30 * (1 - k2), -1.5, k2)
+    label(S, "这几句为示意", 190, 1066, -1.5, S.on(95, 0.4, 1.0))
+    label(S, "出处：IEEE Spectrum", 880, 1090, 1.0, S.on(95, 0.4, 0.6))      # 出处标在话旁边，不挂在那张示意的打印纸上
 
 
 # ------------------------------------------------------------------ 97–98 我们凭什么认定别人有意识
@@ -388,7 +391,7 @@ def s_ruler(S):
         stroke(d, [(330, y + 30), (430, y + 28)], PENCIL, 3, a, 160, 30 + i, 1.5); stroke(d, [(650, y + 30), (750, y + 28)], PENCIL, 3, a, 160, 40 + i, 1.5)
         if ok: htick(d, (790, y + 26), 44, kk, BLUEINK, 7, 255, 50 + i)
         else: hcross(d, (800, y + 28), 44, kk, RED, 7, 255, 60 + i)
-    note(d, "全不一样", (1000, 950), 46, RED, "ra", 255 * S.at_kw(99, "全不一样", 0.3))
+    note(d, "全都不一样", (1000, 950), 46, RED, "ra", 255 * S.at_kw(99, "全都不一样", 0.3))
     if S.u(100) > 0:
         # 一把手画的尺子，在中间断开
         br = ease(S.kk(100, "失灵", 0.5)); y = 1160
@@ -404,7 +407,7 @@ def s_ruler(S):
         place(S.U, slip("唯一的那把尺子，在这儿失灵了", 44, KAI, RED, CARDW, 26, 14, 100, 0.5), 430, 1068, -1.2, S.at_kw(100, "失灵", 0.4))
     if S.u(101) > 0:
         a = S.on(101, 0.45)
-        place(S.U, slip("这个问题难，\n不是因为大家笨", 70, SERIFB, INKC, CARDW, 44, 30, 101, 0.6, lh=1.45), MID, lerp(SY1 + 200, 790, a), -1.5)
+        place(S.U, slip("这个问题难，\n不是因为大家笨", 70, SERIFB, INKC, CARDW, 44, 56, 101, 0.6, minw=860, lh=1.45, align="c"), 572, lerp(SY1 + 260, 884, a), -1.0)      # 整张盖住下面三行，不留半个字
 
 
 # ================================================================== 第四幕
@@ -458,7 +461,7 @@ def s_butlin(S):
     im = scan("scr_butlin", 1000)
     p4 = S.on(104, 0.5) if S.u(104) > 0 else 0
     place(S.L, im, MID, 250 + im.height / 2 - 150 * p4, -0.8)
-    place(S.U, slip("2023 · 19 位学者", 48, KAI, RED, CARDW, 28, 16, 103, 0.5), 300, lerp(SY0 - 80, 310, S.at_kw(103, "十九位", 0.4)), -2.5)
+    place(S.U, slip("2023 · 19 位学者", 48, KAI, RED, CARDW, 28, 16, 103, 0.5), lerp(W + 260, 790, S.at_kw(103, "十九位", 0.4)), 800, 2.5, 1 - p4)      # 不压论文标题
     if p4 < 1:
         ks = [("哲学家", "哲学家", 250, 900, -2), ("神经科学家", "神经科学家", 560, 960, 1.5)]
         for s, kw, x, y, ang in ks:
@@ -585,10 +588,10 @@ CW3, CH3 = 328, 800
 def name_card(i):
     """三张一样大、一样色的名字卡，并排，互不评价"""
     im = paper(CW3, CH3, CARDW, 113 + i, 0.7, None, 1.2).copy(); d = ImageDraw.Draw(im); x = 26
-    name = ["查默斯", "Anthropic", "苏莱曼"][i]
+    name = ["查默斯", "Kyle Fish", "苏莱曼"][i]        # 三张卡的抬头都是人，公司和职务放在下面的小字里
     d.text((x, 34), name, font=F(SERIFB if i != 1 else OLDB, 72 if i != 1 else 58), fill=col(INKC, 240))
-    sub = [["David Chalmers", "哲学家 · 2023"], ["模型福利研究员", "Kyle Fish"], ["Mustafa Suleyman", "微软 AI 负责人", "2026 年 9 月"]][i]
-    for j, s in enumerate(sub): d.text((x, 136 + j * 40), s, font=F(MED, 27), fill=col((70, 66, 62), 235))
+    sub = [["David Chalmers", "哲学家 · 2023"], ["Anthropic", "模型福利研究员"], ["Mustafa Suleyman", "微软 AI 负责人", "2026 年 9 月"]][i]
+    for j, s in enumerate(sub): d.text((x, 134 + j * 42), s, font=F(MED, 30), fill=col((70, 66, 62), 235))
     d.line([(x, 270), (CW3 - x, 270)], fill=col(INKC, 150), width=2)
     if i == 0:
         d.text((x, 310), "现在的大模型", font=F(KAI, 40), fill=col(INKC, 240)); d.text((x, 368), "有意识的", font=F(KAI, 40), fill=col(INKC, 240))
@@ -762,7 +765,7 @@ def s_split(S):
     if S.u(129) > 0:
         sep = ease(S.kk(129, "分开来验", 0.9)); y = 1166
         k1 = S.kk(129, "「会说」", 0.6); k2 = S.kk(129, "「会说」", 0.6, 0.3)
-        x1 = lerp(430, 300, sep); x2 = lerp(560, 760, sep)
+        x1 = lerp(385, 300, sep); x2 = lerp(625, 760, sep)      # 两个圈起先只叠一个边，字不压字
         hcircle(d, (x1, y), 150, 84, BLUEINK, 7, k1, 255, 60, 25); note(d, "会说", (x1, y - 34), 56, BLUEINK, "ma", 255 * clamp(k1 * 2))
         hcircle(d, (x2, y), 170, 84, RED, 7, k2, 255, 64, 25); note(d, "会感受", (x2, y - 34), 56, RED, "ma", 255 * clamp(k2 * 2))
         if sep > 0.6: stroke(d, [(MID - 6, y - 90), (MID + 4, y), (MID - 4, y + 90)], INKC, 5, clamp(sep * 2.5 - 1.5), 255, 70, 2.5, 9)

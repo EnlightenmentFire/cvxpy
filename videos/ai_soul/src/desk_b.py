@@ -321,9 +321,10 @@ def matrix_card():
     im = paper(w, h, (232, 232, 226), 63, 0.5, None, 1.2).copy(); d = ImageDraw.Draw(im)
     d.text((30, 26), "大模型的参数", font=F(SERIFB, 40), fill=col(INKC, 235))
     d.line([(28, 84), (w - 28, 84)], fill=col(INKC, 150), width=2)
-    for r in range(9):
+    for r in range(8):
         s = "  ".join(f"{rng.normal(0, 0.4):+.2f}" for _ in range(4))
-        d.text((30, 108 + r * 48), s, font=F(COUR, 30), fill=col((50, 52, 60), 230))
+        d.text((30, 108 + r * 48), s, font=F(COUR, 26), fill=col((50, 52, 60), 230))
+    d.text((w - 30, h - 40), "数字为示意", font=F(MED, 30), fill=col((70, 66, 62), 235), anchor="rm")
     return im
 
 @scene(62, 63, ink=PG)

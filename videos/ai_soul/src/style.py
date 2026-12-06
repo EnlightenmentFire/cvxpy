@@ -207,7 +207,7 @@ def _balanced(p, n):
             ps = parts + ([cur] if cur else [])
             if len(ps) != k or any(disp_len(x) > n for x in ps): return
             score = max(disp_len(x) for x in ps) - min(disp_len(x) for x in ps)
-            score += sum(2.5 for x in ps[1:] if x.lstrip()[0] in "的了着过地得们吗呢」》")
+            score += sum(5.0 for x in ps[1:] if x.lstrip()[0] in "的了着过地得们吗呢个里」》")      # 不在词中间翻页：「几百亿 / 个神经元」这种断法不要
             score += sum(2.0 for x in ps[:-1] if x.rstrip()[-1] in "跟和把被在给对向从是有个")
             if best is None or score < best[0]: best = (score, ps)
             return

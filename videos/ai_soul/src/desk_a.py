@@ -36,8 +36,8 @@ def s_paper(S):
     L, d = S.L, S.d
     k = ease(S.frac(1) / 0.6)
     # 1907-03-11《圣安东尼奥每日之光》头版（美联社纽约电讯转述《纽约时报》），从整版推到那条消息
-    kb(L, IM("paper_full"), (0, SY0, W, SY1), lerp(1.0, 2.7, k), (lerp(0.5, 0.575, k), lerp(0.25, 0.66, k)), 1.0, radius=0, shadow=False)
-    a = S.at_kw(1, "标题", 0.5)
+    kb(L, IM("paper_full"), (0, SY0, W, SY1), lerp(1.5, 2.7, k), (lerp(0.5, 0.575, k), lerp(0.45, 0.66, k)), 1.0, radius=0, shadow=False)
+    a = S.at_kw(1, "纽约时报", 0.5, 0.0)      # 一提到《纽约时报》，剪报就盖上来
     if a > 0:
         place(S.U, nyt_clip(), MID + 6, lerp(SY1 + 240, 800, a), -2.2, 1.0)
         label(S, "报头为复原示意", 860, lerp(SY1 + 240, 800, a) + 222, -2.2, a, 26)
@@ -102,7 +102,7 @@ def s_weigh(S):
         k = S.kk(4, "五六克", 0.7)
         hcircle(d, pt(r, 0.80, 0.115), 86, 46, RED, 6, k, 255, 4)
         a = S.at_kw(4, "五六克", 0.35)
-        place(S.U, slip("灵敏到约 5.6 克", 46, KAI, RED, CARDW, 26, 16, 9, 0.5), 330, 372, -3, a)
+        place(S.U, slip("灵敏到五六克", 46, KAI, RED, CARDW, 26, 16, 9, 0.5), 330, 372, -3, a)
     if S.u(5) > 0 and S.u(7) < 0:
         a = S.at_kw(5, "断气", 0.4)
         place(S.U, slip("断气的那一刻\n会不会突然轻一点？", 46, KAI, (44, 42, 48), (236, 230, 212), 30, 20, 11, 0.6, lh=1.45), 360, 1130, -1.5, a)

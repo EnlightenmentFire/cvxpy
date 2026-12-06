@@ -2,9 +2,10 @@
 """混音：人声 + 配乐 + 固定片尾。
   python mix.py   →  $WORK/build/master.wav（-15 LUFS，真峰值 ≤ -2 dBTP）、music_stem.wav、voice_stem.wav、mix_report.json
 做法按交接资料《配乐方法》第 144 行：手机频段里配乐比人声低约 10 dB（各段略有出入，保留段落之间的起伏），
-说话时再闪避 3 dB，人声核心频段（300 Hz–3.5 kHz）再让 4 dB，句与句之间的空里音乐回来。
-增益先按「段」定；然后逐句核一遍：哪一句底乐掉到人声以下 10–11 dB 开外（配器疏的地方），就把那一句推回来，最多推 6 dB；
-压得太近（不到 8 dB）就收一点。交接资料 music_qc.py 的标准是手机频段里 音乐−人声 在 −12…−6 dB。
+说话时再闪避 3 dB，人声核心频段（300 Hz–3.5 kHz）再让 4 dB；句间不到一秒的气口不放回来，卡片和长停顿才放回来。
+增益先按「段」定；然后逐句核一遍：哪一句底乐掉到人声以下 11 dB 开外（配器疏的地方），就把那一句推回来，最多推 6 dB；
+压得太近（不到 9.5 dB）就收一点。交接资料 music_qc.py 的标准是手机频段里 音乐−人声 在 −12…−6 dB；独立审片要的是「低 10 dB 左右」，两头都照顾到就是 −11…−9.5。
+手机频段合格还不够：铺底的长低音在手机上听不见，在耳机里却很满。所以再按全频段核一遍，全频段里配乐离人声不到 8.5 dB 的句子，只把 250 Hz 以下那一截压下去。
 片名卡、金句卡这几处没有人声的长空档另外核：空档里的配乐不能比前一句的人声峰低 10 dB 以上，否则听着像片子完了。"""
 import os, json, subprocess
 import numpy as np, soundfile as sf
@@ -40,8 +41,11 @@ mus = np.zeros((N, 2), np.float32); n = min(len(bed), N); mus[:n] = bed[:n]; del
 
 # 说话的地方
 m = np.zeros(N, np.float32)
-for r in rows: m[int(r["start"] * SR):int(r["end"] * SR)] = 1
-m = uniform_filter1d(m, int(0.18 * SR), mode="constant")
+for k, r in enumerate(rows):
+    e = r["end"]
+    if k + 1 < len(rows) and rows[k + 1]["start"] - e < 1.05: e = rows[k + 1]["start"]      # 句与句之间不到一秒的气口，配乐不抬（不然一句一起伏）；卡片、长停顿才放回来
+    m[int(r["start"] * SR):int(e * SR)] = 1
+m = uniform_filter1d(m, int(0.25 * SR), mode="constant")
 i0 = int(t_out * SR); m[i0:] = 0
 
 # 人声核心频段再让 4 dB（零相位分频，分出来的两半加回去等于原信号）
@@ -64,24 +68,44 @@ xs += [total]; ys += [gs[-1]]
 gdb = uniform_filter1d(np.interp(tt, xs, ys).astype(np.float32), int(0.6 * SR), mode="nearest")
 mus *= (10 ** (gdb / 20))[:, None]
 
-# 逐句微调 + 卡片空档
-LOW_SECS = {k for nm, a, b, tgt in SEC if tgt <= -12 for k in range(a, b + 1)}      # 本来就要压低的段，下限放宽一点
-HI_ = -8.0
-mB = band(mus.mean(1)); xs = [0.0]; ys = [0.0]; ride = []
-def env300(x, a, b):      # 0.3 秒窗的电平（dB），每 0.05 秒一个点
-    w = int(0.3 * SR); h = int(0.05 * SR); x2 = np.square(x[max(0, a - w // 2):b + w // 2], dtype=np.float64); c = np.concatenate([[0.0], np.cumsum(x2)])
-    i = np.arange(0, max(1, len(x2) - w), h); return 10 * np.log10((c[i + w] - c[i]) / w + 1e-12)
-for k, r in enumerate(rows):
-    a, b = int(r["start"] * SR), int(r["end"] * SR); d = dB(rms(mB[a:b])) - dB(rms(vB[a:b])); lo = -11.0 if r["n"] in LOW_SECS else -10.3
-    c = 0.0 if d < -40 else (min(lo - d, 6.0) if d < lo else (max(HI_ - d, -4.0) if d > HI_ else 0.0))      # d < -40：规定要静的那一句，不动
-    xs += [r["start"] - 0.04, r["end"] + 0.04]; ys += [c, c]
-    if abs(c) > 0.05: ride.append((r["n"], round(d, 1), round(c, 1)))
-    if k + 1 < len(rows) and rows[k + 1]["start"] - r["end"] >= 1.0:      # 卡片
-        g0, g1 = r["end"], rows[k + 1]["start"]
-        hit = float(env300(vB + mB, int((g0 - 1.5) * SR), int((g0 + 0.1) * SR)).max()); lvl = float(np.median(env300(mB, int((g0 + 0.15) * SR), int((g1 - 0.05) * SR))))
-        cg = float(np.clip(hit - lvl - 9.0, 0, 7.0)); xs += [g0 + 0.3, g1 - 0.3]; ys += [cg, cg]; ride.append((f"卡片@{g0:.1f}", round(hit - lvl, 1), round(cg, 1)))
-xs += [total]; ys += [0.0]
-mus *= (10 ** (np.interp(tt, xs, ys).astype(np.float32) / 20))[:, None]; del mB
+# 两个标准互相牵扯（收了低音，手机频段会掉一点；逐句推回来，低音又上去一点），所以来回做两遍
+ride_all = []; low_all = []
+for _it in range(2):
+    # 全频段再核一遍：低音太满的句子，只收 250 Hz 以下
+    FULL_MAX = -8.5
+    _F = butter(2, [70, 12000], btype="band", fs=SR, output="sos")
+    low = sosfiltfilt(butter(2, 250, btype="low", fs=SR, output="sos"), mus, axis=0).astype(np.float32); mus -= low
+    vF = sosfilt(_F, voice); lF = sosfilt(_F, low.mean(1)); hF = sosfilt(_F, mus.mean(1))
+    xs = [0.0]; ys = [0.0]; lowcuts = []
+    for r in rows:
+        a, b = int(r["start"] * SR), int(r["end"] * SR); pv = rms(vF[a:b]) ** 2; pl = rms(lF[a:b]) ** 2; ph = rms(hF[a:b]) ** 2
+        lim = pv * 10 ** (FULL_MAX / 10); c = 0.0
+        if pl + ph > lim and pl > 1e-10: c = max(-12.0, 10 * np.log10(max(lim - ph, 1e-12) / pl)); c = min(c, 0.0)
+        xs += [r["start"] - 0.04, r["end"] + 0.04]; ys += [c, c]
+        if c < -0.3: lowcuts.append((r["n"], round(10 * np.log10((pl + ph) / pv), 1), round(c, 1)))
+    xs += [total]; ys += [ys[-1]]
+    mus += low * (10 ** (np.interp(tt, xs, ys).astype(np.float32) / 20))[:, None]; del low, vF, lF, hF
+
+    # 逐句微调 + 卡片空档
+    LOW_SECS = {k for nm, a, b, tgt in SEC if tgt <= -12 for k in range(a, b + 1)}      # 本来就要压低的段，下限放宽一点
+    HI_ = -9.5
+    mB = band(mus.mean(1)); xs = [0.0]; ys = [0.0]; ride = []
+    def env300(x, a, b):      # 0.3 秒窗的电平（dB），每 0.05 秒一个点
+        w = int(0.3 * SR); h = int(0.05 * SR); x2 = np.square(x[max(0, a - w // 2):b + w // 2], dtype=np.float64); c = np.concatenate([[0.0], np.cumsum(x2)])
+        i = np.arange(0, max(1, len(x2) - w), h); return 10 * np.log10((c[i + w] - c[i]) / w + 1e-12)
+    for k, r in enumerate(rows):
+        a, b = int(r["start"] * SR), int(r["end"] * SR); d = dB(rms(mB[a:b])) - dB(rms(vB[a:b])); lo = -11.0
+        c = 0.0 if d < -40 else (min(lo - d, 6.0) if d < lo else (max(HI_ - d, -4.0) if d > HI_ else 0.0))      # d < -40：规定要静的那一句，不动
+        xs += [r["start"] - 0.04, r["end"] + 0.04]; ys += [c, c]
+        if abs(c) > 0.05: ride.append((r["n"], round(d, 1), round(c, 1)))
+        if k + 1 < len(rows) and rows[k + 1]["start"] - r["end"] >= 1.0:      # 卡片
+            g0, g1 = r["end"], rows[k + 1]["start"]
+            hit = float(env300(vB + mB, int((g0 - 1.5) * SR), int((g0 + 0.1) * SR)).max()); lvl = float(np.median(env300(mB, int((g0 + 0.15) * SR), int((g1 - 0.05) * SR))))
+            cg = float(np.clip(hit - lvl - 9.0, 0, 7.0)); xs += [g0 + 0.3, g1 - 0.3]; ys += [cg, cg]; ride.append((f"卡片@{g0:.1f}", round(hit - lvl, 1), round(cg, 1)))
+    xs += [total]; ys += [0.0]
+    mus *= (10 ** (np.interp(tt, xs, ys).astype(np.float32) / 20))[:, None]; del mB
+    ride_all += ride; low_all += lowcuts
+ride = ride_all; lowcuts = low_all
 
 # 落点钢琴的尾音留进片尾：配乐在片尾前 2.6 秒里慢慢退，片尾标准声进来
 f = int(2.6 * SR); e = min(N, i0 + f); mus[i0:e] *= np.linspace(1, 0, f, dtype=np.float32)[:e - i0, None] ** 1.5; mus[e:] = 0
@@ -113,8 +137,8 @@ if abs(float(j2["input_i"]) + 15) > 0.3:      # 限幅吃掉了一点响度，�
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{B}/master.wav", "-af", f"volume={g2:.2f}dB,alimiter=limit=-2.8dB:attack=3:release=60:level=disabled,aresample=48000", "-c:a", "pcm_s24le", f"{B}/master2.wav"], check=True)
     os.replace(f"{B}/master2.wav", f"{B}/master.wav"); j2 = measure(f"{B}/master.wav")
 out = {"sections": rep, "gain_median_dB": round(gmed, 1), "premix": {"I": j["input_i"], "TP": j["input_tp"]}, "master": {"I": j2["input_i"], "TP": j2["input_tp"], "LRA": j2["input_lra"]},
-       "music_minus_voice_per_line": per, "near(>-7)": near, "far(<-12)": far, "ride": ride, "total": total}
+       "music_minus_voice_per_line": per, "near(>-7)": near, "far(<-12)": far, "ride": ride, "lowcut": lowcuts, "total": total}
 json.dump(out, open(f"{B}/mix_report.json", "w"), ensure_ascii=False, indent=1)
 for r in rep: print("  %-12s 句 %3d–%3d 目标 %5.1f 增益 %5.1f" % tuple(r))
-print("逐句微调（句号，原距离，推多少 dB）:", ride); print("太近(>-7):", near); print("太远(<-12):", far)
+print("逐句微调（句号，原距离，推多少 dB）:", [(a, float(b), float(c)) for a, b, c in ride]); print("低音收了的句子（句号，全频段原距离，250Hz 以下收多少 dB）:", [(a, float(b), float(c)) for a, b, c in lowcuts]); print("太近(>-7):", near); print("太远(<-12):", far)
 print("master I=%s LUFS, TP=%s dBTP, LRA=%s, total=%.2f s" % (j2["input_i"], j2["input_tp"], j2["input_lra"], total))
