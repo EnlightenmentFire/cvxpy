@@ -14,6 +14,7 @@ MID = 540
 
 def label(S, s, cx, cy, ang=0.0, a=1.0, size=30, layer=None, seed=4):
     """小标注（【复原示意】之类）：一小条打字纸"""
+    size = max(size, 30)        # 标注再小，缩到手机一半宽也得认得出
     place(layer or S.U, slip(s, size, MED, (70, 66, 62), (228, 222, 206), 16, 9, seed, 0.4), cx, cy, ang, a)
 
 

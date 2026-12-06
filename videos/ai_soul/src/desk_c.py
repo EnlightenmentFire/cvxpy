@@ -202,7 +202,7 @@ def flip(L, front, back, cx, cy, ang, k, a=1.0, sc=1.0, key=None):
 def s_choice(S):
     d = S.d; c = chalk(S)
     A, B, BK = face_card(0), face_card(1), card_back()
-    label(S, "情景重演 · 人脸为手绘，不是照片", 780, 286, 1, S.on(86, 0.4, 0.5), 26)
+    label(S, "情景重演 · 人脸为手绘，不是照片", 756, 286, 1, S.on(86, 0.4, 0.5), 26)
     if S.u(88) < 0:
         if S.u(87) < 0:        # 86：两张，你指了一张
             a = S.on(86, 0.45)
@@ -342,7 +342,7 @@ def s_trained(S):
         stampi(S.U, "不能当证据", (360, 760), S.kk(96, "当证据", 0.5), 84, RED, -10)
         place(S.U, slip("研究模型福利的人，自己都这么说", 38, KAI, INKC, CARDW, 24, 14, 98, 0.5), 620, lerp(SY1 + 100, 1150, S.at_kw(96, "模型福利", 0.4)), 1.5)
         label(S, "模型福利：研究 AI 本身会不会有好受、难受", 560, 1232, 0, S.at_kw(96, "模型福利", 0.4, -0.4), 26)
-    label(S, "IEEE Spectrum", 900, 300, 1.5, S.on(95, 0.4, 0.6), 26)
+    label(S, "IEEE Spectrum", 884, 300, 1.5, S.on(95, 0.4, 0.6), 26)
 
 
 # ------------------------------------------------------------------ 97–98 我们凭什么认定别人有意识
@@ -485,7 +485,7 @@ def s_butlin(S):
                 kk = clamp(kr * 6 - i - j * 0.2)
                 if v: htick(d, (676 + j * 110, y), 34, kk, BLUEINK, 6, al, 30 + i * 3 + j)
                 else: hcross(d, (680 + j * 110, y), 34, kk, RED, 6, al, 60 + i * 3 + j)
-        label(S, "清单为示意", 180, 1250, -1, p4, 24)
+        label(S, "清单为示意", 180, 1222, -1, p4, 24)
         if S.u(105) > 0:
             stampi(S.U, "没有一个对得上", (640, 800), S.kk(105, "没有一个对得上", 0.5), 70, RED, -8)
             a = S.at_kw(105, "看不出有什么", 0.45)
@@ -530,7 +530,7 @@ def s_emotion(S):
     c = chalk(S)
     a = S.on(109, 0.5)
     im = scan("ti_emotion", 940); place(S.L, im, MID, lerp(SY0 - 180, 360, a), 0.8)
-    label(S, "Anthropic，2026 年 4 月 · Claude Sonnet 4.5", 720, 490, -1, a, 26)
+    label(S, "Anthropic，2026 年 4 月 · Claude Sonnet 4.5", 680, 490, -1, a, 26)
     k = S.at_kw(109, "一百七十一种", 0.4)
     cx, cy = MID, 800
     g = ImageDraw.Draw(S.glow())
@@ -656,7 +656,7 @@ def s_copies(S):
     c = chalk(S)
     a = S.on(119, 0.9)
     kb(S.L, IM("earth"), (0, SY0, W, SY1), 1.0, (0.5, 0.5), a * 0.9, radius=0, shadow=False)
-    label(S, "NASA 夜间地球影像（Black Marble，2012）", 780, 1244, 0, a, 22)
+    label(S, "NASA 夜间地球影像（Black Marble，2012）", 690, 1226, 0, a, 22)
     T(c, "还有一个更怪的地方", (96, 310), 52, KAI, CHALK, "la", 255 * S.on(119) * (1 - (S.on(120) if S.u(120) > 0 else 0)))
     if S.u(120) > 0:
         g = ImageDraw.Draw(S.glow()); R = 500

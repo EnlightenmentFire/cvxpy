@@ -138,20 +138,20 @@ def tone(buf, t, dur, f, amp=0.1, kind="sine", pan=0.0, att=0.01, dec=None, lp=N
     if lp: w = filt(w, None, lp)
     buf[a:a + n, 0] += w * (0.5 - pan / 2) * 2 ** 0.5; buf[a:a + n, 1] += w * (0.5 + pan / 2) * 2 ** 0.5
 
-def drone(buf, t0, t1, midi_notes, amp=0.05, lp=420, lfo=0.13):
+def drone(buf, t0, t1, midi_notes, amp=0.05, lp=420, lfo=0.13, fin=None, fout=None):
     a, b = int(t0 * SR), int(t1 * SR); n = b - a; tt = np.arange(n) / SR; w = np.zeros(n)
     for m in midi_notes:
         f = M2F(m)
         for det in (-0.25, 0.0, 0.31): w += sum(np.sin(2 * np.pi * f * (1 + det / 100) * h * tt + h) / h for h in range(1, 6))
     w = filt(w, None, lp) * amp / len(midi_notes) * (0.8 + 0.2 * np.sin(2 * np.pi * lfo * tt))
-    fa = int(min(2.0, (t1 - t0) / 3) * SR); w[:fa] *= np.linspace(0, 1, fa); w[-fa:] *= np.linspace(1, 0, fa)
+    fa = int((fin or min(2.0, (t1 - t0) / 3)) * SR); fb = int((fout or min(2.0, (t1 - t0) / 3)) * SR); w[:fa] *= np.linspace(0, 1, fa); w[-fb:] *= np.linspace(1, 0, fb)
     buf[a:b, 0] += w; buf[a:b, 1] += np.roll(w, 211)
 
 title = CARD[24]
 elec0 = np.zeros((N, 2), np.float32)
 t_cut = title["start"] - 0.55
-drone(elec0, L(18) - 0.2, t_cut, [50, 57], 0.07, 380)
-drone(elec0, L(19), t_cut, [62, 65], 0.03, 600, 0.21)
+drone(elec0, E(17) + 0.05, t_cut, [50, 57], 0.07, 380, fin=0.5, fout=0.3)      # 第 17 句照简报收住；话一说完新的底色就进来，句后不留全静的空
+drone(elec0, E(17) + 0.05, t_cut, [62, 65], 0.034, 700, 0.21, fin=0.9, fout=0.3)
 bt = 60 / 80; t = L(20); i = 0
 while t < t_cut - 0.4:      # 两派：左右各一个拨音，你一下我一下
     tone(elec0, t, 0.5, M2F([69, 74][i % 2] + (0 if (i // 8) % 2 == 0 else -2)), 0.05, "tri", [-0.7, 0.7][i % 2], 0.004, 0.16, 2400)
@@ -161,7 +161,15 @@ fo = int(0.12 * SR); c = int(t_cut * SR); elec0[c - fo:c] *= np.linspace(1, 0, f
 # 片名卡、金句卡：一个钢琴和弦
 def hit(t, notes, vel=74, dur=3.2):
     for i, p in enumerate(notes): note("hits", t + i * 0.012, dur, p, vel - i * 2, 0)
+def bridge(card, t_next, chord, pick, prog, pv=56, sv=50):
+    """卡片底下不许一路淡出去：长弦托住和弦，并且越托越满；后半张卡有一串往上走的音，把下一段接上"""
+    t0 = card["start"] + 0.40
+    for i, p in enumerate(chord): note("cardpad", t0 + 0.05 * i, t_next + 0.5 - t0, p, sv, 48)
+    for i, p in enumerate(chord[1:3]): note("cardpad", t0 + 1.1, t_next + 0.5 - t0 - 1.1, p + 12, sv - 2, 48)
+    n = len(pick); t1 = t_next - 0.12; step = min(0.30, (t1 - (t0 + 1.2)) / n)
+    for i, p in enumerate(pick): note("cardpick", t1 - (n - i) * step, step * 2.2, p, pv + 3 * i, prog)
 hit(title["start"] + 0.02, [38, 45, 50, 57, 62, 65, 76], 78, 3.4)
+bridge(title, L(25), [50, 57, 62, 65], [62, 65, 69, 74, 77], 45)
 
 # ================================================================== 第一幕：轻拨弦
 PIZZ, HARP, GLOCK, MARIM = 45, 46, 9, 12
@@ -174,20 +182,22 @@ while t < t1 - bar * 0.5:
     tones = [p + tr for p in CH[chord][:3]]; tones = tones + [tones[0] + 12]
     pat = ARP[(blk * 7 + (i // 4)) % 4]
     note("pizz", t, bt, tones[0] - 12, 70, PIZZ); note("pizz", t + 2 * bt, bt, tones[0] - 12 + (7 if i % 2 else 0), 60, PIZZ)
-    if not (blk % 4 == 3 and i % 8 < 2):       # 每隔几段让上面的拨弦歇两小节
+    rest = blk % 4 == 3 and i % 8 < 2          # 每隔几段让上面的拨弦疏两小节（不整个停：只剩低音的话手机上等于没声）
+    if True:
         for k, ix in enumerate(pat):
-            if ix is None: continue
+            if ix is None or (rest and k % 2 == 1): continue
             note("pizz", t + k * bt / 2 + rng.uniform(0, 0.008), bt * 0.45, tones[ix] + 12, 56 + (8 if k % 4 == 0 else 0), PIZZ)
             if lift: note("pizz", t + k * bt / 2, bt * 0.4, tones[ix] + 24, 44, MARIM)
     if i % 4 == 3: note("pizz", t + 2 * bt, bt, tones[2] + 24, 48, GLOCK); note("pizz", t + 3 * bt, bt * 1.5, tones[1] + 24, 44, GLOCK)
     if i % 8 == 0 and blk > 0: note("pizz", t, bar, tones[0], 46, HARP); note("pizz", t + 0.06, bar, tones[2], 42, HARP)
     t += bar; i += 1
 g1 = CARD[43]; hit(g1["start"] + 0.45, [40, 52, 59, 64, 67, 76], 66, 2.8); note("pizz", g1["start"] + 0.45, 1.0, 52, 70, PIZZ)
+bridge(g1, L(44), [52, 59, 64, 67], [57, 62, 65, 69], MARIM)
 
 # ================================================================== 第二幕：「拆零件」的稳节奏
 WB_HI, WB_LO, CLAVE, STICK = 76, 77, 75, 37
 PROG2 = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A"]
-LAYERS = [("tick",), ("tick", "bass"), ("tick", "bass", "mar"), ("bass", "mar", "clave"), ("tick", "mar"), ("tick", "bass", "clave"), ("tick", "bass", "mar", "clave"), ("bass", "clave")]
+LAYERS = [("tick", "mar"), ("tick", "bass"), ("tick", "bass", "mar"), ("bass", "mar", "clave"), ("tick", "mar", "clave"), ("tick", "bass", "clave"), ("tick", "bass", "mar", "clave"), ("bass", "clave", "mar")]
 bt = 60 / 100; bar = bt * 4
 def clock(t0, t1, light=False, pad_only_tick=False, off=0):
     t = t0; i = 0
@@ -204,7 +214,9 @@ def clock(t0, t1, light=False, pad_only_tick=False, off=0):
             for k in ((3, 6) if blk % 2 else (2, 5, 7)): note("clock", t + k * bt / 2, 0.1, CLAVE, 46, -1)
         if "bass" in lay:
             for k, iv in enumerate([0, None, 7, None, 0, 12 if i % 2 else 7, None, 7 if blk % 2 else 12]):
-                if iv is not None and t + k * bt / 2 < t1: note("clockb", t + k * bt / 2, bt * 0.45, root - 12 + iv, 66 if k == 0 else 54, PIZZ)
+                if iv is not None and t + k * bt / 2 < t1:
+                    note("clockb", t + k * bt / 2, bt * 0.45, root - 12 + iv, 66 if k == 0 else 54, PIZZ)
+                    note("clockb", t + k * bt / 2, bt * 0.40, root + 12 + iv, 44 if k == 0 else 38, PIZZ)       # 高两个八度轻轻叠一层，手机上才听得出低音在走
         if "mar" in lay:
             mask = r.random(16) < 0.55
             for k in range(16):
@@ -223,8 +235,8 @@ def pad(stem, t0, t1, seq, each, vel=44, prog=STR):
         note(stem, t, d, CH[seq[k % len(seq)]][0], vel - 6, prog)
         t += each; k += 1
 pad("pad2", L(64) - 0.1, E(67) - 0.05, ["Dm", "Bb", "F", "C"], bar * 2)
-pad("pad2", L(68) + 0.9, L(72), ["Gm", "Dm", "Bb", "A"], bar * 2, 38)
-g2 = CARD[76]; hit(g2["start"] + 0.45, [38, 50, 57, 62, 65, 74], 64, 3.0); note("clock", g2["start"] + 0.2, 0.1, WB_HI, 60, -1); note("clock", g2["start"] + 0.2 + bt / 2, 0.1, WB_LO, 46, -1)
+pad("pad2", L(68) + 0.12, L(72), ["Gm", "Dm", "Bb", "A"], bar * 2, 42)
+g2 = CARD[76]; bridge(g2, L(77), [50, 57, 62, 65], [62, 65, 69, 74], 0, 50); hit(g2["start"] + 0.45, [38, 50, 57, 62, 65, 74], 64, 3.0); note("clock", g2["start"] + 0.2, 0.1, WB_HI, 60, -1); note("clock", g2["start"] + 0.2 + bt / 2, 0.1, WB_LO, 46, -1)
 
 # ================================================================== 第三幕
 # 77–84：很省的钢琴
@@ -268,12 +280,16 @@ while t < E(101) - 0.5:
     note("piano3", t + 0.05, 3.0, p - 12, 40, 0)
     t += each; k += 1
 g3 = CARD[101]; hit(g3["start"] + 0.45, [33, 45, 52, 57, 60, 64], 60, 3.0)
+for i, p in enumerate([45, 52, 57, 60]): note("cardpad", g3["start"] + 0.40 + 0.05 * i, L(102) + 0.8 - g3["start"] - 0.4, p, 50, 48)
+for i, p in enumerate([57, 64]): note("cardpad", g3["start"] + 1.5, L(102) + 0.8 - g3["start"] - 1.5, p, 48, 48)
 
 # ================================================================== 第四幕：电子音色，压低
 elec = np.zeros((N, 2), np.float32)
 bt = 60 / 90; s16 = bt / 4; bar = bt * 4
 t4a, t4b, t4c, t4d = L(102), L(113), L(119), E(121)
 SEQ4 = [[50, 57, 62], [46, 53, 58], [43, 50, 55], [45, 52, 57]]
+drone(elec, g3["start"] + 0.5, t4a + 1.6, [50, 57, 62], 0.05, 520, fin=1.4, fout=1.4)      # 铺底从金句卡底下就进来，卡上不留空
+for i, p in enumerate([62, 69, 74, 77]): tone(elec, t4a - 1.25 + i * 0.3, 0.5, M2F(p), 0.034 + 0.004 * i, "tri", [-0.5, 0.5][i % 2], 0.004, 0.16, 2000)
 t = t4a; k = 0
 while t < t4c - 1:
     d = min(bar * 4 + 1.5, t4c - t + 0.6); drone(elec, t, t + d, SEQ4[k % 4], 0.055, 460 if k % 2 == 0 else 560); t += bar * 4; k += 1
@@ -300,12 +316,14 @@ while t < t4c - 0.3:
     t += s16; i += 1
 c = int(t4c * SR); fo = int(0.5 * SR); elec[c - fo:c] *= np.linspace(1, 0, fo)[:, None]; elec[c:] = 0
 # 119–121：只留一个长低音（带二、三次谐波，手机上也听得见）
-a, b = int((t4c - 0.3) * SR), int((L(122) + 0.5) * SR); tt = np.arange(b - a) / SR      # 长低音一直托到金句卡结束，钢琴进来才松手
-w = sum(np.sin(2 * np.pi * 73.42 * h * tt) * g for h, g in ((1, 0.5), (2, 0.5), (3, 0.22), (4, 0.1))) * 0.085 * (0.85 + 0.15 * np.sin(2 * np.pi * 0.11 * tt))
-fi = int(1.2 * SR); fo = int(3.0 * SR); w[:fi] *= np.linspace(0, 1, fi); w[-fo:] *= np.linspace(1, 0, fo) ** 1.5
+a, b = int((t4c - 0.3) * SR), int((L(122) + 1.6) * SR); tt = np.arange(b - a) / SR      # 长低音一直托到金句卡结束，钢琴进来以后才松手
+w = sum(np.sin(2 * np.pi * 73.42 * h * tt) * g for h, g in ((1, 0.5), (2, 0.5), (3, 0.24), (4, 0.16), (5, 0.07), (6, 0.08), (8, 0.04))) * 0.085 * (0.85 + 0.15 * np.sin(2 * np.pi * 0.11 * tt))
+fi = int(1.2 * SR); fo = int(1.8 * SR); w[:fi] *= np.linspace(0, 1, fi); w[-fo:] *= np.linspace(1, 0, fo) ** 1.5
 elec[a:b, 0] += w; elec[a:b, 1] += w
 
 # ================================================================== 落点：钢琴带着开场动机回来，没有底噪
+g4 = CARD[121]
+for i, p in enumerate([50, 57, 62, 65, 69]): note("endpiano", g4["start"] + 0.5 + i * 0.5, 3.2 - i * 0.4, p, 46 + 3 * i, 0)      # 金句卡底下钢琴先一个一个音走进来，接上开场动机
 t0 = L(122) - 0.1; tl = L(133) + 0.15
 nb = max(8, int(round((tl - t0) / 3.0)))            # 最后一小节的和弦落在第 133 句开头
 bar_e = (tl - t0) / nb; beat_e = bar_e / 3
@@ -343,9 +361,10 @@ def add(x, g=1.0):
 add(verb(filt(R("coldpad"), 500), 0.8, 0.35) * cut, 0.55)
 add(verb(filt(elec0, 110, 5000), 0.7, 0.25)); del elec0
 add(verb(R("hits"), 0.75, 0.30), 0.9)
+add(verb(filt(R("cardpad"), 200, 5000), 0.85, 0.4), 0.75); add(verb(filt(R("cardpick"), 150), 0.6, 0.25), 0.9)
 add(verb(filt(R("pizz"), 110), 0.45, 0.16), 0.95)
 add(verb(R("clock"), 0.35, 0.12), 0.55); add(verb(filt(R("clockb"), 100), 0.4, 0.14), 0.85)
-add(cutgap(verb(filt(R("pad2"), 180, 5000), 0.85, 0.4), E(67) - 0.02, L(68) + 0.85, 0.14), 0.6)      # 第 68 句前空一拍
+add(cutgap(verb(filt(R("pad2"), 180, 5000), 0.85, 0.4), E(67) - 0.02, L(68) + 0.08, 0.14), 0.6)      # 第 68 句前空一拍
 add(verb(filt(R("piano3"), 120, 4200), 0.7, 0.3), 0.9); add(verb(filt(R("pad3"), 200, 4000), 0.85, 0.4), 0.45)
 add(cutgap(verb(filt(R("winds"), 150), 0.5, 0.2), E(88) + 0.02, L(89) - 0.02, 0.05), 0.9)           # 88 句后空半拍
 add(verb(filt(R("low3"), 80, 3500), 0.75, 0.3), 0.95)
