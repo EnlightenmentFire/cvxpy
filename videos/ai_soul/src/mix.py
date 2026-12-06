@@ -3,8 +3,8 @@
   python mix.py   →  $WORK/build/master.wav（-15 LUFS，真峰值 ≤ -2 dBTP）、music_stem.wav、voice_stem.wav、mix_report.json
 做法按交接资料《配乐方法》第 144 行：手机频段里配乐比人声低约 10 dB（各段略有出入，保留段落之间的起伏），
 说话时再闪避 3 dB，人声核心频段（300 Hz–3.5 kHz）再让 4 dB；句间不到一秒的气口不放回来，卡片和长停顿才放回来。
-增益先按「段」定；然后逐句核一遍：哪一句底乐掉到人声以下 11 dB 开外（配器疏的地方），就把那一句推回来，最多推 6 dB；
-压得太近（不到 9.5 dB）就收一点。交接资料 music_qc.py 的标准是手机频段里 音乐−人声 在 −12…−6 dB；独立审片要的是「低 10 dB 左右」，两头都照顾到就是 −11…−9.5。
+增益先按「段」定；然后逐句核一遍：哪一句底乐掉到人声以下 10.5 dB 开外（配器疏的地方），就把那一句推回来，最多推 6 dB；
+压得太近（不到 9 dB）就收一点。交接资料 music_qc.py 的标准是手机频段里 音乐−人声 在 −12…−6 dB；独立审片要的是「低 10 dB 左右」，两头都照顾到就是 −10.5…−9。
 手机频段合格还不够：铺底的长低音在手机上听不见，在耳机里却很满。所以再按全频段核一遍，全频段里配乐离人声不到 8.5 dB 的句子，只把 250 Hz 以下那一截压下去。
 片名卡、金句卡这几处没有人声的长空档另外核：空档里的配乐不能比前一句的人声峰低 10 dB 以上，否则听着像片子完了。"""
 import os, json, subprocess
@@ -88,13 +88,13 @@ for _it in range(2):
 
     # 逐句微调 + 卡片空档
     LOW_SECS = {k for nm, a, b, tgt in SEC if tgt <= -12 for k in range(a, b + 1)}      # 本来就要压低的段，下限放宽一点
-    HI_ = -9.5
+    HI_ = -9.0
     mB = band(mus.mean(1)); xs = [0.0]; ys = [0.0]; ride = []
     def env300(x, a, b):      # 0.3 秒窗的电平（dB），每 0.05 秒一个点
         w = int(0.3 * SR); h = int(0.05 * SR); x2 = np.square(x[max(0, a - w // 2):b + w // 2], dtype=np.float64); c = np.concatenate([[0.0], np.cumsum(x2)])
         i = np.arange(0, max(1, len(x2) - w), h); return 10 * np.log10((c[i + w] - c[i]) / w + 1e-12)
     for k, r in enumerate(rows):
-        a, b = int(r["start"] * SR), int(r["end"] * SR); d = dB(rms(mB[a:b])) - dB(rms(vB[a:b])); lo = -11.0
+        a, b = int(r["start"] * SR), int(r["end"] * SR); d = dB(rms(mB[a:b])) - dB(rms(vB[a:b])); lo = -10.5
         c = 0.0 if d < -40 else (min(lo - d, 6.0) if d < lo else (max(HI_ - d, -4.0) if d > HI_ else 0.0))      # d < -40：规定要静的那一句，不动
         xs += [r["start"] - 0.04, r["end"] + 0.04]; ys += [c, c]
         if abs(c) > 0.05: ride.append((r["n"], round(d, 1), round(c, 1)))
