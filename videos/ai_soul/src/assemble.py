@@ -98,7 +98,7 @@ def main():
     t = T0; rows = []; cards = []; pieces = []; acts = []
     cur_act = None
     for n, act, text in LINES:
-        rate = SPEED * RATE.get(n, 1.0)
+        rate = max(0.90, SPEED * RATE.get(n, 1.0))      # 再慢会听出拉伸的痕迹
         if FAKE:
             dur = len(re.sub(r"[，。：；、？！「」《》 ]", "", text)) / 3.7 / rate + 0.25 * len(re.findall("[，：；。？]", text[:-1])); w = None; sils = []
         else:
