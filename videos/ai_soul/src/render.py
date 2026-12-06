@@ -213,8 +213,10 @@ def main():
         return
     if "--lines" in sys.argv:      # 按句号出检查帧：每句 80% 处
         rows = {r["n"]: r for r in tm["lines"]}
-        for n in [int(x) for x in sys.argv[sys.argv.index("--lines") + 1].split(",")]:
-            r = rows[n]; t = r["start"] + 0.8 * (r["end"] - r["start"])
+        fr = float(sys.argv[sys.argv.index("--at") + 1]) if "--at" in sys.argv else 0.8
+        arg = sys.argv[sys.argv.index("--lines") + 1]
+        for n in (sorted(rows) if arg == "all" else [int(x) for x in arg.split(",")]):
+            r = rows[n]; t = r["start"] + fr * (r["end"] - r["start"])
             R.frame(t).save(f"{out}_L{n:03d}.png")
         return
     nf = int(round(tm["total"] * FPS)); a, b = 0, nf
