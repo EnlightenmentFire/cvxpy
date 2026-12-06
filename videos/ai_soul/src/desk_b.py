@@ -231,6 +231,7 @@ def s_worm(S):
     stroke(d, up + dn + [up[0]], INKC, 4, ko, 255, 3, 1.5, 12)
     kd = S.kk(55, "三百零二", 1.2)
     nd = int(302 * kd)
+    label(S, "接线图为示意", 180, 1220, -1, S.at_kw(55, "线虫", 0.4), 26)      # 跟着手画的线虫一起出，不等到下一句
     if S.u(56) > 0:
         ke = S.kk(56, "一根一根", 2.4) if S.u(57) < 0 else 1
         for (i, j) in WEDGE[:int(len(WEDGE) * ke)]:
@@ -242,7 +243,6 @@ def s_worm(S):
     note(d, "个神经元", (x + 2, 668), 32, INKC, "la", 255 * a3)
     if S.u(56) > 0:
         place(S.U, slip("1986 · 一根一根画出来", 40, KAI, INKC, CARDW, 24, 14, 57, 0.5), 740, 1130, 1.5, S.at_kw(56, "一九八六年", 0.4) * (1 - (S.on(57) if S.u(57) > 0 else 0)))
-        label(S, "接线图为示意", 180, 1220, -1, S.on(56), 26)
     if S.u(57) > 0:
         kq = S.kk(57, "还远没解释全", 0.5)
         T(d, "？", (900, 1110), 190, KAI, RED, "mm", 255 * clamp(kq * 2))
